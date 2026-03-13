@@ -1,0 +1,70 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Assets – ITC Utility Portal{% endblock %}
+{% block page_title %}Assets{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'asset_create' %}" class="btn btn-primary btn-sm">
+  <i class="bi bi-plus-circle me-1"></i>Add Asset
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Category filter pills -->
+<div class="mb-3 d-flex gap-2 flex-wrap">
+  <a href="{% url 'asset_list' %}" class="btn btn-sm {% if not selected_category %}btn-dark{% else %}btn-outline-secondary{% endif %}">All</a>
+  {% for code, label in categories %}
+  <a href="?category={{ code }}" class="btn btn-sm {% if selected_category == code %}btn-dark{% else %}btn-outline-secondary{% endif %}">
+    {{ label }}
+  </a>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  {% for asset in assets %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-start mb-2">
+          <h6 class="card-title mb-0 fw-bold">{{ asset.name }}</h6>
+          <span class="badge
+            {% if asset.category == 'ELEC' %}bg-warning text-dark
+            {% elif asset.category == 'HVAC' %}bg-info text-dark
+            {% elif asset.category == 'PLMB' %}bg-primary
+            {% else %}bg-danger{% endif %}">
+            {{ asset.get_category_display }}
+          </span>
+        </div>
+        <p class="text-muted small mb-1">
+          <i class="bi bi-tag me-1"></i>{{ asset.asset_tag }}&nbsp;
+          <i class="bi bi-geo-alt ms-2 me-1"></i>{{ asset.location }}
+        </p>
+        {% if asset.description %}
+        <p class="small text-muted">{{ asset.description|truncatechars:80 }}</p>
+        {% endif %}
+      </div>
+      <div class="card-footer bg-transparent d-flex gap-2">
+        <a href="{% url 'asset_detail' asset.pk %}" class="btn btn-sm btn-outline-primary">
+          <i class="bi bi-eye"></i> View
+        </a>
+        <a href="{% url 'asset_edit' asset.pk %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-pencil"></i> Edit
+        </a>
+        <a href="{% url 'submission_start' %}?asset={{ asset.pk }}" class="btn btn-sm btn-primary ms-auto">
+          <i class="bi bi-clipboard2-plus"></i> Inspect
+        </a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+  <div class="col-12">
+    <div class="card text-center py-5">
+      <div class="card-body">
+        <i class="bi bi-tools display-4 text-muted"></i>
+        <h5 class="mt-3 text-muted">No assets found</h5>
+        <a href="{% url 'asset_create' %}" class="btn btn-primary mt-2">Add First Asset</a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
