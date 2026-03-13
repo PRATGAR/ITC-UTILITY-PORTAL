@@ -1,0 +1,101 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}{{ template.title }} – ITC Utility Portal{% endblock %}
+{% block page_title %}Template: {{ template.title }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'template_list' %}" class="btn btn-outline-secondary btn-sm">
+  <i class="bi bi-arrow-left me-1"></i>Back
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card mb-3">
+      <div class="card-header">Template Info</div>
+      <div class="card-body">
+        <table class="table table-sm table-borderless">
+          <tr><th>Category</th>
+            <td><span class="badge {% if template.category == 'ELEC' %}bg-warning text-dark{% elif template.category == 'HVAC' %}bg-info text-dark{% elif template.category == 'PLMB' %}bg-primary{% else %}bg-danger{% endif %}">
+              {{ template.get_category_display }}</span></td>
+          </tr>
+          <tr><th>Frequency</th><td>{{ template.get_frequency_display }}</td></tr>
+          <tr><th>Items</th><td>{{ items.count }}</td></tr>
+          <tr><th>Status</th><td>{% if template.is_active %}<span class="badge bg-success">Active</span>{% else %}<span class="badge bg-secondary">Inactive</span>{% endif %}</td></tr>
+        </table>
+        {% if template.description %}<p class="small text-muted">{{ template.description }}</p>{% endif %}
+      </div>
+    </div>
+
+    {% if is_admin %}
+    <div class="card">
+      <div class="card-header"><i class="bi bi-plus-circle me-1"></i>Add Item</div>
+      <div class="card-body">
+        <form method="post">
+          {% csrf_token %}
+          {% for field in item_form %}
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">{{ field.label }}</label>
+            {{ field }}
+          </div>
+          {% endfor %}
+          <button type="submit" class="btn btn-primary btn-sm w-100 mt-2">
+            <i class="bi bi-plus-lg me-1"></i>Add Item
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="col-md-8">
+    <div class="card">
+      <div class="card-header">
+        <i class="bi bi-list-ol me-1"></i>Checklist Items ({{ items.count }})
+      </div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th width="40">#</th>
+              <th>Description</th>
+              <th>Expected Value</th>
+              <th>Unit</th>
+              <th>Critical</th>
+              {% if is_admin %}<th></th>{% endif %}
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr {% if item.is_critical %}class="table-danger"{% endif %}>
+              <td><span class="badge bg-secondary">{{ item.order }}</span></td>
+              <td>{{ item.description }}</td>
+              <td><small class="text-muted">{{ item.expected_value|default:"—" }}</small></td>
+              <td><small>{{ item.unit|default:"—" }}</small></td>
+              <td>
+                {% if item.is_critical %}
+                <i class="bi bi-exclamation-triangle-fill text-danger" title="Safety critical"></i>
+                {% else %}—{% endif %}
+              </td>
+              {% if is_admin %}
+              <td>
+                <form method="post" action="{% url 'item_delete' item.pk %}" style="display:inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-sm btn-outline-danger"
+                    onclick="return confirm('Delete this item?')">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+                </form>
+              </td>
+              {% endif %}
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" class="text-center text-muted py-3">No items yet. Add some above.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
