@@ -1,0 +1,106 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Fill Checklist – ITC Utility Portal{% endblock %}
+{% block page_title %}Inspection: {{ submission.asset.name }}{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'submission_list' %}" class="btn btn-outline-secondary btn-sm">
+  <i class="bi bi-arrow-left me-1"></i>Back
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Meta info sidebar -->
+  <div class="col-md-3">
+    <div class="card mb-3">
+      <div class="card-header">Inspection Info</div>
+      <div class="card-body small">
+        <p><strong>Asset:</strong><br>{{ submission.asset.name }}</p>
+        <p><strong>Category:</strong><br>
+          <span class="badge {% if submission.asset.category == 'ELEC' %}bg-warning text-dark{% elif submission.asset.category == 'HVAC' %}bg-info text-dark{% elif submission.asset.category == 'PLMB' %}bg-primary{% else %}bg-danger{% endif %}">
+            {{ submission.asset.get_category_display }}
+          </span>
+        </p>
+        <p><strong>Location:</strong><br>{{ submission.asset.location }}</p>
+        <p><strong>Template:</strong><br>{{ submission.template.title }}</p>
+        <p><strong>Items:</strong> {{ responses.count }}</p>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body small text-muted">
+        <i class="bi bi-info-circle me-1"></i>
+        Mark each item as <span class="badge bg-success">OK</span> or
+        <span class="badge bg-danger">FAIL</span>.
+        Add the actual measured value and a note if needed.
+        Critical items <i class="bi bi-exclamation-triangle-fill text-danger"></i> require special attention.
+      </div>
+    </div>
+  </div>
+
+  <!-- Checklist -->
+  <div class="col-md-9">
+    <form method="post">
+      {% csrf_token %}
+      {% for resp in responses %}
+      <div class="card mb-2 {% if resp.item.is_critical %}border-danger{% endif %}">
+        <div class="card-body py-2 px-3">
+          <div class="row align-items-center g-2">
+            <div class="col-md-1 text-center">
+              <span class="badge bg-secondary">{{ resp.item.order }}</span>
+              {% if resp.item.is_critical %}
+              <br><i class="bi bi-exclamation-triangle-fill text-danger mt-1" title="Safety critical"></i>
+              {% endif %}
+            </div>
+            <div class="col-md-4">
+              <span class="fw-semibold small">{{ resp.item.description }}</span>
+              {% if resp.item.expected_value %}
+              <br><small class="text-muted">Expected: {{ resp.item.expected_value }} {% if resp.item.unit %}{{ resp.item.unit }}{% endif %}</small>
+              {% endif %}
+            </div>
+            <div class="col-md-2">
+              <select name="is_ok_{{ resp.pk }}" class="form-select form-select-sm">
+                <option value="" {% if resp.is_ok is None %}selected{% endif %}>— N/A —</option>
+                <option value="ok" {% if resp.is_ok == True %}selected{% endif %}>✓ OK</option>
+                <option value="fail" {% if resp.is_ok == False %}selected{% endif %}>✗ FAIL</option>
+              </select>
+            </div>
+            <div class="col-md-2">
+              <input type="text" name="actual_value_{{ resp.pk }}"
+                     class="form-control form-control-sm"
+                     placeholder="Actual value"
+                     value="{{ resp.actual_value }}">
+            </div>
+            <div class="col-md-3">
+              <input type="text" name="note_{{ resp.pk }}"
+                     class="form-control form-control-sm"
+                     placeholder="Note / action required"
+                     value="{{ resp.note }}">
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+
+      <!-- General notes -->
+      <div class="card mt-3">
+        <div class="card-body">
+          <label class="form-label fw-semibold">General Notes</label>
+          <textarea name="notes" class="form-control" rows="3"
+                    placeholder="Any additional observations or remarks...">{{ submission.notes }}</textarea>
+        </div>
+      </div>
+
+      <!-- Action buttons -->
+      <div class="d-flex gap-3 mt-3">
+        <button type="submit" name="save" class="btn btn-outline-secondary">
+          <i class="bi bi-floppy me-1"></i>Save Draft
+        </button>
+        <button type="submit" name="submit" class="btn btn-primary"
+                onclick="return confirm('Submit this checklist? You will not be able to edit it after submission.')">
+          <i class="bi bi-send me-1"></i>Submit Checklist
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

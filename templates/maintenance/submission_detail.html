@@ -1,0 +1,117 @@
+{% extends 'maintenance/base.html' %}
+{% block title %}Submission #{{ submission.pk }} – ITC Utility Portal{% endblock %}
+{% block page_title %}Submission #{{ submission.pk }}{% endblock %}
+
+{% block topbar_actions %}
+<div class="d-flex gap-2">
+  <a href="{% url 'submission_list' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i>Back
+  </a>
+  {% if is_admin and submission.status == 'submitted' %}
+  <form method="post">
+    {% csrf_token %}
+    <button type="submit" class="btn btn-success btn-sm">
+      <i class="bi bi-check-circle me-1"></i>Mark as Reviewed
+    </button>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Summary sidebar -->
+  <div class="col-md-3">
+    <div class="card mb-3">
+      <div class="card-header">Summary</div>
+      <div class="card-body small">
+        <p><strong>Asset:</strong><br>{{ submission.asset.name }}<br>
+        <code>{{ submission.asset.asset_tag }}</code></p>
+        <p><strong>Template:</strong><br>{{ submission.template.title }}</p>
+        <p><strong>Technician:</strong><br>{{ submission.submitted_by.get_full_name|default:submission.submitted_by.username }}</p>
+        <p><strong>Submitted:</strong><br>{{ submission.submitted_at|date:"d M Y H:i"|default:"Not yet" }}</p>
+        <p><strong>Status:</strong><br>
+          {% if submission.status == 'draft' %}<span class="badge bg-secondary">Draft</span>
+          {% elif submission.status == 'submitted' %}<span class="badge bg-warning text-dark">Submitted</span>
+          {% else %}<span class="badge bg-success">Reviewed</span>{% endif %}
+        </p>
+      </div>
+    </div>
+    <!-- Pass/Fail Summary -->
+    <div class="card">
+      <div class="card-header">Results</div>
+      <div class="card-body text-center">
+        <div class="row">
+          <div class="col-4">
+            <div class="fw-bold text-success" style="font-size:1.5rem;">{{ passed }}</div>
+            <small class="text-muted">OK</small>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold text-danger" style="font-size:1.5rem;">{{ failed }}</div>
+            <small class="text-muted">FAIL</small>
+          </div>
+          <div class="col-4">
+            <div class="fw-bold text-secondary" style="font-size:1.5rem;">{{ total }}</div>
+            <small class="text-muted">Total</small>
+          </div>
+        </div>
+        {% if total > 0 %}
+        <div class="progress mt-3" style="height:10px;">
+          <div class="progress-bar bg-success" style="width:{% widthratio passed total 100 %}%"></div>
+          <div class="progress-bar bg-danger" style="width:{% widthratio failed total 100 %}%"></div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Responses table -->
+  <div class="col-md-9">
+    {% if submission.notes %}
+    <div class="alert alert-info small mb-3">
+      <strong><i class="bi bi-chat-left-text me-1"></i>General Notes:</strong> {{ submission.notes }}
+    </div>
+    {% endif %}
+    <div class="card">
+      <div class="card-header">Checklist Results</div>
+      <div class="card-body p-0">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr>
+              <th width="50">#</th>
+              <th>Check Item</th>
+              <th>Expected</th>
+              <th>Actual</th>
+              <th>Result</th>
+              <th>Note</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for resp in responses %}
+            <tr {% if resp.is_ok == False %}class="table-danger"{% elif resp.is_ok == True %}class="table-success"{% endif %}>
+              <td>
+                <span class="badge bg-secondary">{{ resp.item.order }}</span>
+                {% if resp.item.is_critical %}<i class="bi bi-exclamation-triangle-fill text-danger ms-1"></i>{% endif %}
+              </td>
+              <td class="small">{{ resp.item.description }}</td>
+              <td class="small text-muted">{{ resp.item.expected_value|default:"—" }}</td>
+              <td class="small">{{ resp.actual_value|default:"—" }}</td>
+              <td>
+                {% if resp.is_ok == True %}
+                <span class="badge bg-success"><i class="bi bi-check"></i> OK</span>
+                {% elif resp.is_ok == False %}
+                <span class="badge bg-danger"><i class="bi bi-x"></i> FAIL</span>
+                {% else %}
+                <span class="badge bg-secondary">N/A</span>
+                {% endif %}
+              </td>
+              <td class="small">{{ resp.note|default:"—" }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
