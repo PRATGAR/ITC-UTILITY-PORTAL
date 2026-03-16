@@ -1,0 +1,28 @@
+# Production docker-compose (AWS EC2)
+# Usage: docker-compose -f docker-compose.prod.yml up -d --build
+
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: itc_portal_web
+    ports:
+      - "80:8000"
+    volumes:
+      - /home/ec2-user/itc_data/db.sqlite3:/app/db.sqlite3
+      - /home/ec2-user/itc_data/media:/app/media
+    env_file:
+      - /home/ec2-user/itc_data/.env
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/login/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
